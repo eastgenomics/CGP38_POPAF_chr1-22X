@@ -10,13 +10,18 @@ Rules, applied in order:
   3. Drop a VCF that fails QC: MEAN_TARGET_COVERAGE < MIN_MEAN_COV or
      PCT_TARGET_BASES_250X < MIN_PCT_250X (Picard HsMetrics, that run's MultiQC).
   4. Drop specimens listed in IDENTITY_FILE (same person as another included
-     specimen; from test3). Skipped when the file does not exist yet.
+     specimen). Skipped when the file does not exist.
   5. Keep one VCF per specimen: the passing copy from the latest run.
 
 Report-only columns (not rules unless MAX_FREEMIX / MAX_ABS_Z are set):
   freemix (verifyBAMID), sex_check_matched, record counts from
-  vcf_record_counts_20261118.tsv and a robust z-score of the in-BED,
+  COUNTS_FILE and a robust z-score of the in-BED,
   DP >= 99 and VAF >= 0.05 record count.
+
+Environment: SELECT_DATE (output name suffix), IDENTITY_FILE, COUNTS_FILE (per-VCF
+counts table: project, file, vcf_name, total, chrY, in_bed, in_bed_pass,
+in_bed_dp99_vaf05, in_bed_dp99_vaf05_pass, in_bed_chrY), MULTIQC_DIR (each run's
+<project>_multiqc_verifybamid.txt and <project>_multiqc_sex_check_table.txt).
 
 Writes (in the working directory):
   cgp_popaf_sample_qc_<DATE>.tsv        one row per VCF, decision and reason
@@ -32,8 +37,8 @@ import dxpy
 
 DATE = os.environ.get("SELECT_DATE", "20261118")
 IDENTITY_FILE = os.environ.get("IDENTITY_FILE", "identity_exclusions_20261118.tsv")
-COUNTS_FILE = "vcf_record_counts_20261118.tsv"
-MULTIQC_DIR = "multiqc_20261118"
+COUNTS_FILE = os.environ.get("COUNTS_FILE", "vcf_record_counts_20261118.tsv")
+MULTIQC_DIR = os.environ.get("MULTIQC_DIR", "multiqc_20261118")
 
 PROJECTS = [  # the four UMI-masked CGP projects, oldest run first
     ("0734", "project-JFGyVy04q4YPkj39QvFF3BBj"),
@@ -127,7 +132,7 @@ def select(records, min_cov, min_pct, identity):
         elif MAX_ABS_Z is not None and abs(r["count_robust_z"]) > MAX_ABS_Z:
             d = ("excluded", f"variant-count outlier (|z| > {MAX_ABS_Z})")
         elif r["specimen"] in identity:
-            d = ("excluded", f"same person as {identity[r['specimen']]} (DNA identity, test3)")
+            d = ("excluded", f"same person as {identity[r['specimen']]} (DNA identity)")
         else:
             d = ("pass", "")
         r["decision"], r["reason"] = d
