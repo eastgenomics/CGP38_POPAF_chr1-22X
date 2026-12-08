@@ -41,5 +41,5 @@ bash build/build_cgp_popaf_20261207.sh cgp_popaf_files_to_merge_20261119.txt <de
 
 The job takes about 50 minutes on `mem1_ssd1_v2_x16` and costs about $0.90. A rebuild's records
 are byte-identical to the released file. Only the header lines that record when and where the build
-ran differ: the bcftools dates, the temporary work directory and the job ID. Test 7 on the
+ran differ: the bcftools dates, the temporary work directory and the job ID. Test 6 on the
 Confluence page checks this.
