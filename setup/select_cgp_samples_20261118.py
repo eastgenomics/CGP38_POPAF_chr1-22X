@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""Round 2 (DI-4220): select the TNhaplotyper2 VCFs for the CGP38 PopAF VCF.
+"""Select the TNhaplotyper2 VCFs for the CGP38 PopAF VCF (DI-4220).
 
-Same rules as round 1 (select_cgp_samples_20261104_1608.py), plus a DNA-identity
-rule. Every VCF also gets the evidence columns the testing page needs.
+Every VCF gets a decision, a reason and the QC columns the testing page shows.
 
 Rules, applied in order:
   1. Drop control specimens (specimen ID contains 'Q').
@@ -153,14 +152,23 @@ def select(records, min_cov, min_pct, identity):
 
 
 def main():
+    # 1. Specimens to drop as a second copy of a person (DNA identity check). The table is
+    #    written after looking at the first selection, so on that first pass it does not exist.
     identity = {}
     if os.path.exists(IDENTITY_FILE):
         identity = {r["exclude_specimen"]: r["same_person_as"]
                     for r in csv.DictReader(open(IDENTITY_FILE), delimiter="\t")}
     print(f"identity exclusions: {len(identity)} (from {IDENTITY_FILE if identity else 'none yet'})")
+
+    # 2. One record per masked VCF: its QC metrics (MultiQC), call counts and outlier z-score.
     records = load_records()
+
+    # 3. Apply the rules at the chosen QC thresholds; every VCF gets a decision and a reason.
     rows = select(records, MIN_MEAN_COV, MIN_PCT_250X, identity)
     rows.sort(key=lambda r: (r["decision"], r["run"], r["sample"]))
+
+    # 4. Write the per-VCF QC table (all VCFs) and the sample list (included VCFs only),
+    #    which is the build's input.
     cols = ["decision", "reason", "run", "project_name", "project", "sample", "specimen",
             "panel", "mean_target_coverage", "pct_target_bases_250x", "freemix",
             "sex_check_matched", "records_total", "records_in_bed",
@@ -173,6 +181,7 @@ def main():
     with open(f"cgp_popaf_files_to_merge_{DATE}.txt", "w") as fh:
         for r in included:
             fh.write(f"{r['vcf_name']}\t{r['project']}\t{r['file']}\n")
+    # 5. Re-run the selection at other QC thresholds to show how much the choice matters.
     with open(f"cgp_popaf_qc_sweep_{DATE}.tsv", "w") as fh:
         fh.write("min_mean_cov\tmin_pct_250x\tincluded\tqc_fail_vcfs\n")
         for cov in SWEEP_COV:
@@ -180,6 +189,7 @@ def main():
                 s = select(records, cov, pct, identity)
                 fh.write(f"{cov}\t{pct}\t{sum(r['decision'] == 'included' for r in s)}\t"
                          f"{sum(r['reason'].startswith('QC fail') for r in s)}\n")
+    # 6. Summary: how many VCFs were included or excluded, and why.
     print(f"VCFs found: {len(rows)}; unique specimens: {len({r['specimen'] for r in rows})}")
     reasons = {}
     for r in rows:
