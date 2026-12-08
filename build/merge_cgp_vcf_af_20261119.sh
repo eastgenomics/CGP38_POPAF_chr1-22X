@@ -1,19 +1,19 @@
 #!/bin/bash
-# Round 2 (DI-4220): merge CGP TNhaplotyper2 VCFs into one population allele
-# frequency VCF where AF = fraction of samples carrying the allele.
+# Merge CGP TNhaplotyper2 VCFs into one population allele frequency VCF
+# (CGP38_POPAF_chr1-22X, DI-4220), where AF = fraction of samples carrying the allele.
 #
-# Same as round 1 (../merge_cgp_vcf_af_20261104.sh) except:
-#   - Every genotype is set to haploid "1" (round 1: diploid 0/1). With
-#     --missing-to-ref, samples without the call get "0", so AN = number of
-#     samples and AF = carriers / samples (0.2 = 20% of samples). TNhaplotyper2
-#     never writes homozygous calls (checked across 186.8M calls), so no
-#     zygosity information is lost.
-#   - Tags: AN, AC, NS, AF only (MAF, AC_Hom and AC_Het mean nothing for
-#     haploid carrier genotypes).
+# Method:
+#   - Per sample: strip FILTER, INFO and every FORMAT field except GT; split
+#     multi-allelic sites and left-align against the genome; set every genotype
+#     to haploid "1". TNhaplotyper2 never writes homozygous calls, so the
+#     genotype carries no zygosity and nothing is lost.
+#   - Merge all samples with --missing-to-ref, so a sample without the call
+#     gets "0". AN is then the number of samples and AF = carriers / samples
+#     (0.2 = 20% of samples).
+#   - Every call is kept: no region restriction and no call filter, as in the
+#     rare disease TWE38 build. Output is chr1-22 and X.
+#   - Tags: AN, AC, NS and AF only.
 #   - The job stops if any record has AN != number of samples.
-# Unchanged: every call is kept (no region restriction, no call filter, as in
-# the rare disease TWE38 build); FILTER/INFO and FORMAT except GT are stripped;
-# output is chr1-22 and X.
 #
 # Usage:
 #   bash merge_cgp_vcf_af_20261119.sh <files_to_merge.txt> <genome.fasta.gz> \

@@ -22,7 +22,9 @@ SAK=app-JFZ0Kvj9F80zXJGfkFfQfg5J                                        # app-sw
 TEST_PROJ=project-JFbb68j4bvGxY9g3P04f3Y8Y                              # 004_261104_CGP_pop_AF_GRCh38
 GENOME=project-Fkb6Gkj433GVVvj73J7x8KbV:file-Gb757784XGyY3FPvkPQ74K9z  # 001_Reference GRCh38 GIABv3 noChr FASTA
 LIST=file-JFzGFJ84bvGz6fv5ZBY418f7                                      # cgp_popaf_files_to_merge_20261119.txt (127 VCFs)
-SCRIPT=file-JFzGFJj4bvGjZp8G67P030Pv                                    # merge_cgp_vcf_af_20261119.sh
+SCRIPT=file-JGFz3KQ4bvGz34F9k45K2vpz                                    # merge_cgp_vcf_af_20261119.sh (current git copy)
+# The release build job-JFzGFgQ4bvGx6fqb913zgjYb ran file-JFzGFJj4bvGjZp8G67P030Pv, which differs
+# from this copy only in its header comments.
 OUT=CGP38_POPAF_chr1-22X_261119
 
 git_md5=$(md5sum < "$here/merge_cgp_vcf_af_20261119.sh" | cut -d' ' -f1)
